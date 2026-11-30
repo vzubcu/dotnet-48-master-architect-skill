@@ -4,11 +4,36 @@ from pathlib import Path
 from sync_bundles import ROOT, CANONICAL, bundle_files, sync
 from generate_fragments import render
 
+def validate_frontmatter(skill, directory_name):
+    """Check our deliberately simple scalar-only YAML frontmatter convention.
+    The upstream skills-ref validator independently checks the full specification in CI.
+    """
+    parts=skill.split("---\n",2)
+    if len(parts)!=3 or parts[0] or not parts[2].strip():
+        raise ValueError("Invalid skill frontmatter/body")
+    fields={}
+    for line in parts[1].splitlines():
+        key,sep,value=line.partition(": ")
+        if not sep or key in fields or key not in {"name","description","license","compatibility"}:
+            raise ValueError("Unsupported or duplicate frontmatter field: "+key)
+        fields[key]=value.strip()
+    name=fields.get("name","")
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",name) or len(name)>64 or name!=directory_name:
+        raise ValueError("Invalid skill name")
+    if not 1<=len(fields.get("description",""))<=1024:
+        raise ValueError("Invalid skill description")
+    if "compatibility" in fields and not 1<=len(fields["compatibility"])<=500:
+        raise ValueError("Invalid compatibility field")
+    if fields.get("license")!="MIT":
+        raise ValueError("Unexpected license")
+    if len(parts[2].splitlines())>500:
+        raise ValueError("Skill body exceeds project size budget")
+    return fields
+
 def validate():
     count=sync(check=True)
     skill=(CANONICAL/"SKILL.md").read_text(encoding="utf-8")
-    if not skill.startswith("---\n") or "name: dotnet-48-master-architect\n" not in skill:
-        raise ValueError("Invalid skill frontmatter")
+    validate_frontmatter(skill,CANONICAL.name)
     links=re.findall(r"\]\((references/[^)]+)\)",skill)
     expected={p.as_posix() for p in bundle_files(CANONICAL) if p.parent==Path("references")}
     if len(links)!=len(set(links)) or set(links)!=expected or len(links)!=15:

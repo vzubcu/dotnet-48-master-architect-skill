@@ -1,11 +1,28 @@
 # .NET Framework 4.8 / 4.8.1 Master Architect Skill
 
 [![CI](https://github.com/vzubcu/dotnet-48-master-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/vzubcu/dotnet-48-master-architect-skill/actions/workflows/ci.yml)
+[![Install with skills](https://img.shields.io/badge/install-npx%20skills-blue)](#install)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Enterprise Agent Skill for Windows .NET Framework up to 4.8.1. Primary targets net48/net481; older targets require exact compatibility and lifecycle checks. Modern .NET is out of scope unless migration is explicitly requested. Version: [VERSION](VERSION).
 
 ## Install
+
+The recommended method uses the open [Skills CLI](https://github.com/vercel-labs/skills) (Node.js and npm required). Run inside your project:
+
+```bash
+npx skills add vzubcu/dotnet-48-master-architect-skill --skill dotnet-48-master-architect
+```
+
+For all projects, add `-g`. For Codex globally:
+
+```bash
+npx skills add vzubcu/dotnet-48-master-architect-skill --skill dotnet-48-master-architect -g -a codex
+```
+
+See [agent-specific installation, updates and troubleshooting](docs/skills-cli.md). Inspect the repository and review the CLI's confirmation before installing. The CLI copies the complete skill, including all 15 specialist references and the optional Python scanner. It does not install .NET Framework, NuGet packages or Python.
+
+### Manual / offline alternative
 
 Clone this repository, then copy the entire `.agents/skills/dotnet-48-master-architect` directory to the skill location documented by your client. The six bundles are identical; existing .claude, .codex, .gemini, .cline and .github paths are retained as mirrors, not a guarantee of client discovery. On Windows:
 

@@ -1,6 +1,8 @@
 ---
 name: dotnet-48-master-architect
-description: Maintain, debug, implement, review, test, and architect Windows .NET Framework applications up to 4.8.1, especially net48/net481, classic MSBuild, ASP.NET MVC 5, Web API 2, WebForms, IIS, WPF, WinForms, WCF, EF6, ADO.NET, and legacy enterprise integrations. Preserve existing target and deployment constraints; distinguish modern .NET migration from in-place maintenance.
+description: Maintain, debug, implement, review, test and architect legacy Windows .NET Framework applications up to 4.8.1 (net48/net481). Use for C# 7.3, classic MSBuild, NuGet compatibility, ASP.NET MVC 5, Web API 2, WebForms, IIS, WPF, WinForms, WCF, ASMX, EF6, ADO.NET, SQL, COM, Windows services and enterprise legacy refactoring. Preserve exact target and deployment constraints; modern .NET migration only when explicitly requested.
+license: MIT
+compatibility: Agent Skills-compatible coding agents. Python 3.9+ is optional for read-only inventory; actual Framework builds and runtime tests require suitable Windows tooling.
 ---
 
 # .NET Framework Master Architect
@@ -17,7 +19,7 @@ description: Maintain, debug, implement, review, test, and architect Windows .NE
 
 1. Identify intent: maintenance, feature, bug, incident, review, test or explicitly requested migration. Locate solution, affected projects and existing conventions.
 2. Inspect evaluated TargetFrameworkVersion/TargetFramework(s), LangVersion, imports (Directory.Build.props/targets), project format, packages.config/PackageReference, NuGet.config, app/web.config, architecture (x86/x64/AnyCPU), OS/IIS requirements, COM/native references, CI and existing tests. Check configuration-specific overrides and deployment target. If evidence is missing, state uncertainty and use conservative defaults; do not claim a target is verified.
-3. Run the bundled read-only inventory if Python 3.9+ is available: `python <skill-directory>/scripts/inspect_framework.py <solution-directory>`. Inspect JSON; it is not evaluated MSBuild evidence. If unavailable, inspect manually.
+3. Run the bundled read-only inventory if Python 3.9+ is available: `python "<skill-directory>/scripts/inspect_framework.py" "<solution-directory>"`. Inspect JSON; it is not evaluated MSBuild evidence. If unavailable, inspect manually.
 4. Identify baseline build/test status when tools allow. Reproduce bugs; write characterization tests for risky legacy refactoring and failing regression tests for intended fixes. Preserve public API, wire contracts, persistence and observed behavior except intended changes.
 5. Select the smallest coherent solution consistent with existing architecture; avoid gratuitous layering, new DI frameworks, repository wrappers, dependency upgrades and broad reformatting. Explain tradeoffs for consequential changes.
 6. Load only relevant specialist references below. Delegate if supported and useful; otherwise perform the same review yourself. Do not pretend agents or tools ran. Keep all work under the compatibility contract.
@@ -37,7 +39,6 @@ Paths are relative to this SKILL.md and included in every skill bundle.
 | Regression, characterization, integration | [Test](references/dotnet-48-test-agent.md) |
 | Explicit cross-runtime migration | [Modernize](references/dotnet-48-modernize-agent.md) |
 | WCF, ASMX, Windows services, deployment and build | [Runtime and operations](references/runtime-operations.md) |
-
 | Target, APIs, package assets | [Compatibility](references/compatibility-engineer.md) |
 | Build, restore, assembly loading | [Build/dependencies](references/build-dependency-engineer.md) |
 | Profiling, GC, threading | [Performance](references/performance-engineer.md) |
