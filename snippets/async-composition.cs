@@ -16,9 +16,9 @@ public async Task<DashboardData> LoadDashboardAsync(CancellationToken ct)
 }
 
 // Sequential with error handling
-public async Task<OrderDetails> GetOrderDetailsAsync(Guid orderId, CancellationToken ct)
+public async Task<OrderDetails> GetOrderDetailsAsync(int orderId, CancellationToken ct)
 {
-    var order = await _orderRepository.FindByIdAsync(orderId, ct).ConfigureAwait(false);
+    var order = await _orderRepository.GetByIdAsync(orderId, ct).ConfigureAwait(false);
     if (order == null)
         throw new NotFoundException($"Order {orderId} not found");
 

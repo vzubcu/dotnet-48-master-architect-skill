@@ -1,7 +1,7 @@
 # Installation and specialist routing
 
-Each platform skill folder contains SKILL.md and references/. Copy the entire dotnet-48-master-architect directory, not just SKILL.md. The .agents bundle is the canonical portable distribution; the other five are byte-identical mirrors for existing consumers. Platform discovery paths vary by client/version; check the client documentation. Use the project-local .agents/skills layout for clients supporting it.
+Copy the entire skill directory, including references/ and scripts/. The .agents bundle is canonical; the other five bundles are byte-identical mirrors. Client discovery differs by version; consult current client documentation. Use scripts/install.ps1 on Windows with an explicit destination skills directory. It supports -WhatIf and backup-preserving -Force.
 
-The six specialist files in agents/ are mirrored in each bundle's references/ directory. The orchestrator loads relevant references on demand and delegates only when the host has an actual agent tool. Single-agent fallback is fully supported. The runtime-operations reference covers WCF, MSBuild and deployment.
+The six original specialist files under agents/ and eight additional enterprise references plus runtime operations ship inside the bundle. The orchestrator loads only relevant references; delegates only if the host supports it, otherwise uses single-agent fallback. The read-only Python inventory is optional and bundled.
 
-When updating a specialist or the orchestrator, update all mirrors together and run python scripts/validate_skill.py. No claim is made that every client automatically discovers these paths.
+Run python scripts/sync_bundles.py after edits, then python scripts/validate_skill.py and the test suite. See distribution.md for packaging. No claim that every client automatically discovers every mirror.

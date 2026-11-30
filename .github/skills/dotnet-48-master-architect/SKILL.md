@@ -17,11 +17,12 @@ description: Maintain, debug, implement, review, test, and architect Windows .NE
 
 1. Identify intent: maintenance, feature, bug, incident, review, test or explicitly requested migration. Locate solution, affected projects and existing conventions.
 2. Inspect evaluated TargetFrameworkVersion/TargetFramework(s), LangVersion, imports (Directory.Build.props/targets), project format, packages.config/PackageReference, NuGet.config, app/web.config, architecture (x86/x64/AnyCPU), OS/IIS requirements, COM/native references, CI and existing tests. Check configuration-specific overrides and deployment target. If evidence is missing, state uncertainty and use conservative defaults; do not claim a target is verified.
-3. Identify baseline build/test status when tools allow. Reproduce bugs; write characterization tests for risky legacy refactoring and failing regression tests for intended fixes. Preserve public API, wire contracts, persistence and observed behavior except intended changes.
-4. Select the smallest coherent solution consistent with existing architecture; avoid gratuitous layering, new DI frameworks, repository wrappers, dependency upgrades and broad reformatting. Explain tradeoffs for consequential changes.
-5. Load only relevant specialist references below. Delegate if supported and useful; otherwise perform the same review yourself. Do not pretend agents or tools ran. Keep all work under the compatibility contract.
-6. Implement or review; check security, cancellation, resource ownership, concurrency, performance and operational impact. No secrets in code/logs. No destructive DB/config/production actions without explicit approval.
-7. Restore and build with the repository's actual Windows MSBuild/toolchain and correct targeting/developer packs; respect classic WebApplication, WPF, COM, vendor SDK and test runner requirements. Use repository CI scripts first. Never equate Linux compilation or a newer runtime with Windows runtime validation. If build/test tools unavailable, report NOT RUN and exact remaining validation.
+3. Run the bundled read-only inventory if Python 3.9+ is available: `python <skill-directory>/scripts/inspect_framework.py <solution-directory>`. Inspect JSON; it is not evaluated MSBuild evidence. If unavailable, inspect manually.
+4. Identify baseline build/test status when tools allow. Reproduce bugs; write characterization tests for risky legacy refactoring and failing regression tests for intended fixes. Preserve public API, wire contracts, persistence and observed behavior except intended changes.
+5. Select the smallest coherent solution consistent with existing architecture; avoid gratuitous layering, new DI frameworks, repository wrappers, dependency upgrades and broad reformatting. Explain tradeoffs for consequential changes.
+6. Load only relevant specialist references below. Delegate if supported and useful; otherwise perform the same review yourself. Do not pretend agents or tools ran. Keep all work under the compatibility contract.
+7. Implement or review; check security, cancellation, resource ownership, concurrency, performance and operational impact. No secrets in code/logs. No destructive DB/config/production actions without explicit approval.
+8. Restore and build with the repository's actual Windows MSBuild/toolchain and correct targeting/developer packs; respect classic WebApplication, WPF, COM, vendor SDK and test runner requirements. Use repository CI scripts first. Never equate Linux compilation or a newer runtime with Windows runtime validation. If build/test tools unavailable, report NOT RUN and exact remaining validation.
 
 ## Specialist routing
 
@@ -36,6 +37,15 @@ Paths are relative to this SKILL.md and included in every skill bundle.
 | Regression, characterization, integration | [Test](references/dotnet-48-test-agent.md) |
 | Explicit cross-runtime migration | [Modernize](references/dotnet-48-modernize-agent.md) |
 | WCF, ASMX, Windows services, deployment and build | [Runtime and operations](references/runtime-operations.md) |
+
+| Target, APIs, package assets | [Compatibility](references/compatibility-engineer.md) |
+| Build, restore, assembly loading | [Build/dependencies](references/build-dependency-engineer.md) |
+| Profiling, GC, threading | [Performance](references/performance-engineer.md) |
+| Diff review, regression risks | [Legacy review](references/legacy-reviewer.md) |
+| SOAP, ASMX, Windows services | [Services](references/services-engineer.md) |
+| SQL, schema, deadlocks | [Database](references/database-engineer.md) |
+| IIS, deployment, CI | [DevOps](references/devops-engineer.md) |
+| ADR, runbooks, contracts | [Documentation](references/documentation-engineer.md) |
 
 ## Cross-cutting guardrails
 

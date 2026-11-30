@@ -1,3 +1,5 @@
+using System;
+
 // Immutable Value Object — .NET 4.8 (no records)
 public sealed class Money : IEquatable<Money>
 {

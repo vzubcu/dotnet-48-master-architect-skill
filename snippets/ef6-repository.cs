@@ -1,3 +1,11 @@
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
+
 // EF6 Generic Repository with Caution
 public interface IRepository<T> where T : class
 {

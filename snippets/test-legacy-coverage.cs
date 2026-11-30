@@ -1,3 +1,9 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+
 // Characterization Tests for Legacy Code (.NET 4.8)
 // Characterize observed behavior before risky behavior-preserving refactors.
 
