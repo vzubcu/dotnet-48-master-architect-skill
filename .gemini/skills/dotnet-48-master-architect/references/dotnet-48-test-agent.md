@@ -16,12 +16,12 @@ Follow the parent SKILL.md: preserve exact Framework target and existing languag
 3. **Refactor**: Clean up both test and production code while keeping tests green.
 
 ### Characterization Tests for Legacy (CRITICAL)
-Before touching ANY legacy code:
+Before behavior-preserving, risky legacy refactoring:
 1. Write tests that document CURRENT behavior (even if buggy).
 2. Use assertions to lock the behavior.
-3. Only THEN refactor or fix.
+3. Then refactor; for a bug fix, add a failing test for the desired behavior and update obsolete assertions deliberately.
 
-> Golden Rule: **Never refactor legacy without characterization tests.**
+> Golden Rule: Prefer characterization tests before risky refactors; disclose and mitigate gaps when infeasible.
 
 ## Unit Testing Stack
 
@@ -36,54 +36,7 @@ Before touching ANY legacy code:
 - **FakeItEasy**: `A.CallTo(() => fake.Method()).Returns(value);`
 
 ### Example: Testing MVP Presenter
-```csharp
-[TestFixture]
-public class CustomerPresenterTests
-{
-    private Mock<ICustomerView> _viewMock;
-    private Mock<ICustomerRepository> _repoMock;
-    private CustomerPresenter _presenter;
-
-    [SetUp]
-    public void SetUp()
-    {
-        _viewMock = new Mock<ICustomerView>();
-        _repoMock = new Mock<ICustomerRepository>();
-        _presenter = new CustomerPresenter(_viewMock.Object, _repoMock.Object);
-    }
-
-    [Test]
-    public void SaveClicked_WithValidData_CallsRepositorySave()
-    {
-        // Arrange
-        _viewMock.Setup(v => v.CustomerName).Returns("John Doe");
-        _viewMock.Setup(v => v.Email).Returns("john@example.com");
-
-        // Act
-        _viewMock.Raise(v => v.SaveClicked += null, EventArgs.Empty);
-
-        // Assert
-        _repoMock.Verify(r => r.SaveAsync(It.Is<Customer>(c => 
-            c.Name == "John Doe" && c.Email == "john@example.com"), 
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public void SaveClicked_WithEmptyName_ShowsError()
-    {
-        // Arrange
-        _viewMock.Setup(v => v.CustomerName).Returns("");
-        _viewMock.Setup(v => v.Email).Returns("john@example.com");
-
-        // Act
-        _viewMock.Raise(v => v.SaveClicked += null, EventArgs.Empty);
-
-        // Assert
-        _viewMock.Verify(v => v.ShowMessage(It.Is<string>(s => s.Contains("Name"))), Times.Once);
-        _repoMock.Verify(r => r.SaveAsync(It.IsAny<Customer>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-}
-```
+Use an awaitable presenter operation, not an async-void event as the test entry point. See snippets/test-moq-mvp.cs in the source repository for an illustrative pattern. Test validation, failure, cancellation, and subscription cleanup.
 
 ### Example: Testing ViewModel (WPF)
 ```csharp
@@ -102,23 +55,13 @@ public class MainViewModelTests
         Assert.That(propertyNames, Contains.Item("StatusMessage"));
     }
 
-    [Test]
-    public async Task SaveCommand_Executes_CallsService()
-    {
-        var serviceMock = new Mock<IOrderService>();
-        var viewModel = new MainViewModel(serviceMock.Object);
-        viewModel.OrderId = Guid.NewGuid();
-
-        await viewModel.SaveCommand.ExecuteAsync(null);
-
-        serviceMock.Verify(s => s.SaveAsync(viewModel.OrderId, It.IsAny<CancellationToken>()), Times.Once);
-    }
 }
 ```
 
 ## Integration Testing
 
 ### EF6 + LocalDB
+Provision a dedicated test database and schema first; do not use production data. Rollback covers only enlisted operations. Verify persistence with a fresh context or an untracked query; use unique data or isolated fixtures.
 ```csharp
 [TestFixture]
 public class OrderRepositoryIntegrationTests
@@ -130,7 +73,7 @@ public class OrderRepositoryIntegrationTests
     [SetUp]
     public void SetUp()
     {
-        _db = new AppDbContext("Server=(localdb)\mssqllocaldb;Database=TestDb;Trusted_Connection=True;");
+        _db = new AppDbContext(@"Server=(localdb)\MSSQLLocalDB;Database=TestDb;Trusted_Connection=True;");
         _repository = new SqlOrderRepository(_db);
         _transaction = new TransactionScope(TransactionScopeOption.Required, TransactionScopeAsyncFlowOption.Enabled);
     }
@@ -138,8 +81,8 @@ public class OrderRepositoryIntegrationTests
     [TearDown]
     public void TearDown()
     {
-        _transaction.Dispose(); // Rollback
-        _db.Dispose();
+        try { _db?.Dispose(); }
+        finally { _transaction?.Dispose(); } // Rollback enlisted work only.
     }
 
     [Test]
@@ -168,7 +111,7 @@ Use the actual service contract and explicit isolated test endpoint (avoid fixed
 public class LegacyOrderProcessorCharacterizationTests
 {
     // These tests document the CURRENT (possibly buggy) behavior
-    // DO NOT fix bugs before having these tests pass
+    // For a bug fix, add the desired regression test and update obsolete assertions.
 
     [Test]
     public void CalculateDiscount_VIPCustomer_Returns20Percent()

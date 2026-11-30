@@ -1,5 +1,5 @@
 // Characterization Tests for Legacy Code (.NET 4.8)
-// RULE: Write these BEFORE touching ANY legacy code
+// Characterize observed behavior before risky behavior-preserving refactors.
 
 [TestFixture]
 public class LegacyOrderProcessorCharacterizationTests
@@ -52,8 +52,6 @@ public class LegacyOrderProcessorCharacterizationTests
     }
 }
 
-// After ALL characterization tests pass, you can refactor safely:
-// 1. Fix NullReferenceException → return 0 or throw ArgumentException
-// 2. Add input validation
-// 3. Extract constants (20%, 5%)
-// 4. Each refactor step: run tests → green → commit
+// Refactoring must preserve documented behavior. For intentional bug fixes,
+// add a regression test for the desired contract and update obsolete assertions.
+// Passing characterization tests alone does not establish complete safety.

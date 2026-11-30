@@ -1,6 +1,6 @@
 // Async Composition Patterns for .NET 4.8
 
-// Parallel independent operations
+// Parallel independent operations only; never share a DbContext across tasks.
 public async Task<DashboardData> LoadDashboardAsync(CancellationToken ct)
 {
     var ordersTask = _orderService.GetRecentAsync(ct);
@@ -28,7 +28,7 @@ public async Task<OrderDetails> GetOrderDetailsAsync(Guid orderId, CancellationT
     return new OrderDetails(order, customer, items);
 }
 
-// Library code: always ConfigureAwait(false)
+// Library code: ConfigureAwait(false) when no captured context is required.
 public async Task<IReadOnlyList<Order>> GetCustomerOrdersAsync(string customerId, CancellationToken ct)
 {
     return await _db.Orders

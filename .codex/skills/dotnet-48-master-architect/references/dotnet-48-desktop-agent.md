@@ -15,28 +15,7 @@ Follow the parent SKILL.md: preserve exact Framework target and existing languag
 - **View**: XAML only, no code-behind business logic. Code-behind ONLY for view-specific concerns (animations, focus).
 - **ViewModel**: `INotifyPropertyChanged`, `ICommand`, `IDataErrorInfo`. NEVER reference View types.
 
-```csharp
-public sealed class MainViewModel : INotifyPropertyChanged
-{
-    private string _statusMessage;
-    public string StatusMessage
-    {
-        get => _statusMessage;
-        set { _statusMessage = value; OnPropertyChanged(); }
-    }
-
-    public ICommand SaveCommand { get; }
-
-    public MainViewModel(IOrderService service)
-    {
-        SaveCommand = new RelayCommand(async () => await SaveAsync(service));
-    }
-
-    public event PropertyChangedEventHandler PropertyChanged;
-    private void OnPropertyChanged([CallerMemberName] string name = null)
-        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-}
-```
+Use a view model with INotifyPropertyChanged and an awaitable command operation. The ICommand.Execute boundary may be async void; prevent reentry and observe exceptions. See snippets/wpf-mvvm-base.cs in the source repository.
 
 ### Memory Leak Prevention
 - **Event handlers**: Always unsubscribe. For long-lived objects, use `WeakEventManager`.
@@ -59,50 +38,12 @@ public void UpdateStatus(string message)
 ### Performance
 - **Virtualization**: `VirtualizingStackPanel` for lists >100 items.
 - **UI Virtualization**: `VirtualizingPanel.IsVirtualizing="True"` + `CacheLength`.
-- **Deferred Loading**: `TabControl` with `LoadOnDemand` pattern.
+- **Deferred Loading**: Defer expensive tab content using a compatible application-specific pattern.
 
 ## WinForms (Windows Forms)
 
 ### MVP Pattern (when appropriate)
-```csharp
-public interface ICustomerView
-{
-    string CustomerName { get; set; }
-    string Email { get; set; }
-    event EventHandler SaveClicked;
-    event EventHandler CancelClicked;
-    void ShowMessage(string message);
-    void CloseView();
-}
-
-public class CustomerPresenter
-{
-    private readonly ICustomerView _view;
-    private readonly ICustomerRepository _repository;
-
-    public CustomerPresenter(ICustomerView view, ICustomerRepository repository)
-    {
-        _view = view ?? throw new ArgumentNullException(nameof(view));
-        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
-        _view.SaveClicked += OnSaveClicked;
-    }
-
-    private async void OnSaveClicked(object sender, EventArgs e)
-    {
-        try
-        {
-            var customer = new Customer(_view.CustomerName, _view.Email);
-            await _repository.SaveAsync(customer);
-            _view.ShowMessage("Saved successfully");
-            _view.CloseView();
-        }
-        catch (Exception ex)
-        {
-            _view.ShowMessage($"Error: {ex.Message}");
-        }
-    }
-}
-```
+Keep the presenter operation awaitable and event handlers thin. Unsubscribe on disposal, prevent concurrent saves, and handle cancellation/lifetime. See snippets/winforms-mvp.cs in the source repository.
 
 ### Threading
 - **Background → UI**: `Control.Invoke` / `Control.BeginInvoke`. NEVER touch UI from `Task.Run`, `BackgroundWorker.DoWork`, or thread pool.
@@ -110,7 +51,7 @@ public class CustomerPresenter
 
 ### GDI+ Resource Management
 ```csharp
-// ALWAYS dispose Graphics, Bitmap, Pen, Brush, Font
+// Dispose owned Graphics, Bitmap, Pen, Brush and Font; not borrowed/shared instances.
 public void DrawThumbnail(string imagePath, int width, int height)
 {
     using (var original = Image.FromFile(imagePath))
@@ -118,7 +59,8 @@ public void DrawThumbnail(string imagePath, int width, int height)
     using (var graphics = Graphics.FromImage(thumbnail))
     {
         graphics.DrawImage(original, 0, 0, width, height);
-        thumbnail.Save($"thumb_{imagePath}");
+        var output = Path.Combine(Path.GetDirectoryName(imagePath) ?? "", "thumb_" + Path.GetFileNameWithoutExtension(imagePath) + ".png");
+        thumbnail.Save(output, System.Drawing.Imaging.ImageFormat.Png);
     }
 }
 ```

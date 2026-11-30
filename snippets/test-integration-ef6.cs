@@ -1,4 +1,5 @@
-// EF6 Integration Test with LocalDB + Transaction Rollback
+// EF6 integration fragment; provision a dedicated empty test DB/schema first.
+// Ensure all operations enlist in the transaction; use isolated data.
 [TestFixture]
 public class OrderRepositoryIntegrationTests
 {
@@ -10,7 +11,7 @@ public class OrderRepositoryIntegrationTests
     public void SetUp()
     {
         _db = new AppDbContext(
-            "Server=(localdb)\mssqllocaldb;Database=TestDb;Trusted_Connection=True;MultipleActiveResultSets=True");
+            @"Server=(localdb)\MSSQLLocalDB;Database=TestDb;Trusted_Connection=True;MultipleActiveResultSets=True");
         _repository = new SqlOrderRepository(_db);
         _transaction = new TransactionScope(
             TransactionScopeOption.Required,
@@ -21,8 +22,8 @@ public class OrderRepositoryIntegrationTests
     [TearDown]
     public void TearDown()
     {
-        _transaction.Dispose(); // Rollback everything
-        _db.Dispose();
+        try { _db?.Dispose(); }
+        finally { _transaction?.Dispose(); } // Rollback enlisted work only.
     }
 
     [Test]
@@ -33,6 +34,7 @@ public class OrderRepositoryIntegrationTests
         order.AddItem(new OrderItem("PROD-2", 1, 25.00m));
 
         await _repository.AddAsync(order, CancellationToken.None);
+        await _db.SaveChangesAsync();
 
         var saved = await _repository.GetByIdAsync(order.Id, CancellationToken.None);
         Assert.That(saved, Is.Not.Null);
@@ -42,7 +44,7 @@ public class OrderRepositoryIntegrationTests
     }
 
     [Test]
-    public async Task FindByCustomerAsync_ReturnsOnlyMatchingOrders()
+    public async Task GetByCustomerAsync_ReturnsOnlyMatchingOrders()
     {
         var order1 = new Order("CUST-A");
         var order2 = new Order("CUST-B");
@@ -51,6 +53,7 @@ public class OrderRepositoryIntegrationTests
         await _repository.AddAsync(order1, CancellationToken.None);
         await _repository.AddAsync(order2, CancellationToken.None);
         await _repository.AddAsync(order3, CancellationToken.None);
+        await _db.SaveChangesAsync();
 
         var results = await _repository.FindByCustomerAsync("CUST-A", CancellationToken.None);
 

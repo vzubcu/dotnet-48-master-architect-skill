@@ -24,7 +24,7 @@ public class OrdersController : ApiController
 
 ### Security
 - **Anti-forgery**: `@Html.AntiForgeryToken()` + `[ValidateAntiForgeryToken]` on cookie-authenticated state-changing MVC actions; Web API 2 requires its own appropriate CSRF mechanism.
-- **XSS**: Razor auto-encodes by default. Use `@Html.Raw()` ONLY with sanitized input.
+- **XSS**: Razor auto-encodes by default. Use `@Html.Raw()` only for explicitly trusted or correctly sanitized HTML; use context-specific encoding.
 - **Over-posting**: Use `[Bind(Include = "Name,Email")]` or dedicated ViewModels. NEVER pass Entities to Views.
 - **SQL Injection**: Parameterized queries / EF6 ONLY. Zero string concatenation for SQL.
 
@@ -48,7 +48,7 @@ public class TimingFilter : IActionFilter
 ```
 
 ### Web API 2
-- Return `IHttpActionResult` (not raw objects).
+- Use IHttpActionResult when explicit status and response control is needed; preserve existing contracts.
 - Content negotiation: JSON default, XML optional.
 - Versioning: URL (`/v1/orders`) or header (`api-version: 1.0`).
 
@@ -57,7 +57,7 @@ public class TimingFilter : IActionFilter
 ### Modernization Strategy
 WebForms **cannot** be ported to .NET Core. Options:
 1. **Strangler Fig** — Run WebForms + modern app side-by-side via YARP reverse proxy.
-2. **Blazor Server** — Microsoft's recommended migration target for WebForms teams.
+2. **Blazor** — one possible separate modern target; verify UI, hosting and operational fit.
 3. **ASP.NET Core MVC/Razor Pages** — For teams wanting clean separation.
 4. **DotVVM** — Bridge framework supporting both .NET Framework and .NET Core.
 
@@ -88,8 +88,8 @@ private async Task LoadDataAsync()
 - **StateServer**: Alternative to SQLServer, less reliable.
 
 ## IIS Tuning
-- **maxWorkerThreads / minFreeThreads**: Tune in `machine.config` for high concurrency.
+- **Thread-pool / request concurrency**: Measure bottlenecks and verify the actual IIS/ASP.NET configuration; do not tune machine-wide settings by default.
 - **Application Pool**: Integrated Pipeline mode. Configure recycling (time-based + memory-based).
-- **Output Caching**: `[OutputCache(Duration = 3600, VaryByParam = "none")]` for MVC.
+- **Output caching**: Cache only appropriately public or correctly partitioned responses; review user/tenant isolation and invalidation.
 - **Static Content**: Serve via IIS static file handler or CDN. Use `clientCache` in `web.config`.
 - **Compression**: Enable dynamic + static compression in IIS.
