@@ -5,6 +5,9 @@ description: "Deep specialist for .NET Framework 4.8 Desktop development. Activa
 
 # .NET 4.8 Desktop Specialist
 
+## Compatibility and evidence gate
+Follow the parent SKILL.md: preserve exact Framework target and existing language/project format. Verify packages, OS and API availability. Examples below are illustrative fragments, not independently compiled applications. Report actual build/test evidence; never invent results. Modern .NET work requires explicit authorization and a separate target.
+
 ## WPF (Windows Presentation Foundation)
 
 ### MVVM Strict Rules
@@ -60,7 +63,7 @@ public void UpdateStatus(string message)
 
 ## WinForms (Windows Forms)
 
-### MVP Pattern (Mandatory for Testability)
+### MVP Pattern (when appropriate)
 ```csharp
 public interface ICustomerView
 {
@@ -121,11 +124,11 @@ public void DrawThumbnail(string imagePath, int width, int height)
 ```
 
 ### COM Interop
-- Always release COM objects: `Marshal.ReleaseComObject(comObject)`.
+- Do not unconditionally release shared RCWs. Explicit Marshal.ReleaseComObject requires proven ownership and lifecycle; avoid FinalReleaseComObject on shared instances.
 - Use `try-finally` or wrapper classes that implement `IDisposable`.
 
 ## Desktop Deployment
-- **ClickOnce**: Still supported. SHA384/SHA512 support in 2026 updates.
+- **ClickOnce**: Still supported. Verify signing algorithms and tooling against the deployed OS.
 - **MSI (WiX)**: Enterprise deployments, custom actions with caution.
 - **Squirrel**: Auto-updating desktop apps, simpler than ClickOnce.
 - **Windows Store**: Desktop Bridge for UWP packaging.

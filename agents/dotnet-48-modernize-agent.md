@@ -5,7 +5,11 @@ description: "Deep specialist for .NET Framework 4.8 Legacy Modernization. Activ
 
 # .NET 4.8 Legacy Modernization Specialist
 
+## Compatibility and evidence gate
+Follow the parent SKILL.md: preserve exact Framework target and existing language/project format. Verify packages, OS and API availability. Examples below are illustrative fragments, not independently compiled applications. Report actual build/test evidence; never invent results. Modern .NET work requires explicit authorization and a separate target.
+
 ## Migration Philosophy
+Modern examples below run in a separately authorized modern .NET project, never the Framework project. Verify exact supported modern runtime and package versions; phase durations are illustrative, not estimates.
 
 ### Never Big Bang
 Legacy modernization must be **incremental**. The application must remain deployable and functional at every step.
@@ -97,7 +101,7 @@ builder.Services.AddSystemWebAdapters()
     .AddRemoteAppClient(options =>
     {
         options.RemoteAppUrl = new Uri("http://localhost:5000");
-        options.ApiKey = "your-secret-key";
+        options.ApiKey = builder.Configuration["RemoteApp:ApiKey"]; // Deployment secret provider
     })
     .AddSessionClient()
     .AddAuthenticationClient();
@@ -117,7 +121,7 @@ builder.Services.AddSystemWebAdapters()
 
 ## WCF → CoreWCF Migration
 
-CoreWCF permite rularea serviciilor WCF pe .NET 6+ cu modificări minime.
+CoreWCF can host selected WCF-compatible services on supported modern .NET; validate feature/binding parity, hosting, security and wire compatibility.
 
 ```csharp
 // Before (.NET 4.8 WCF)
@@ -125,7 +129,7 @@ CoreWCF permite rularea serviciilor WCF pe .NET 6+ cu modificări minime.
 public interface IOrderService { ... }
 
 // After (CoreWCF on .NET 6+)
-// Same interface, same attributes, just different namespace
+// Illustrative contract shape; verify behavior and feature parity.
 using CoreWCF;
 
 [ServiceContract]

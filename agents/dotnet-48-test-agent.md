@@ -5,6 +5,9 @@ description: "Deep specialist for .NET Framework 4.8 Testing. Activate for: unit
 
 # .NET 4.8 Testing Specialist
 
+## Compatibility and evidence gate
+Follow the parent SKILL.md: preserve exact Framework target and existing language/project format. Verify packages, OS and API availability. Examples below are illustrative fragments, not independently compiled applications. Report actual build/test evidence; never invent results. Modern .NET work requires explicit authorization and a separate target.
+
 ## Philosophy
 
 ### TDD for New Code (Red-Green-Refactor)
@@ -178,8 +181,8 @@ public class OrderServiceIntegrationTests
     [OneTimeTearDown]
     public void OneTimeTearDown()
     {
-        ((IClientChannel)_client).Close();
-        _host.Close();
+        // Track and close the channel, factory and host; Abort each on fault/failure.
+        // See runtime-operations.md. This fragment requires complete fixture cleanup.
     }
 
     [Test]
@@ -265,7 +268,7 @@ var order = new OrderBuilder()
     .Build();
 ```
 
-## Coverage Targets
+## Suggested Coverage Targets (adapt to project policy; not guarantees)
 
 | Code Type | Line Coverage | Branch Coverage |
 |---|---|---|
