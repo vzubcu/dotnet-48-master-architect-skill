@@ -1,50 +1,50 @@
 # .NET Framework 4.8 / 4.8.1 Master Architect Skill
 
+[![CI](https://github.com/vzubcu/dotnet-48-master-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/vzubcu/dotnet-48-master-architect-skill/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An Agent Skill for maintaining and improving Windows enterprise applications on .NET Framework up to 4.8.1. Primary targets: net48 and net481; older Framework projects require target-specific compatibility and lifecycle checks. It is not a modern .NET migration tool by default.
+Enterprise Agent Skill for Windows .NET Framework up to 4.8.1. Primary targets net48/net481; older targets require exact compatibility and lifecycle checks. Modern .NET is out of scope unless migration is explicitly requested. Version: [VERSION](VERSION).
 
-## What it does
+## Install
 
-- Detects the actual target, C# language version, project format, dependencies, runtime and deployment constraints before recommending changes.
-- Routes to six domain specialists (Desktop, Web, Data, Security, Test, Modernize) and a runtime/build/deployment reference.
-- Prefers incremental, behavior-preserving changes and evidence-based build/test reporting.
-- Distinguishes supported language defaults, inbox APIs, NuGet-provided APIs and OS-dependent capabilities.
-- Supports single-agent execution or delegation when the client offers it.
-
-## Installation
-
-Clone the repository and copy the entire skill directory (including references) to the location supported by your agent. For example, in a project using the .agents convention, copy `.agents/skills/dotnet-48-master-architect` into its `.agents/skills/` directory. On PowerShell:
+Clone this repository, then copy the entire `.agents/skills/dotnet-48-master-architect` directory to the skill location documented by your client. The six bundles are identical; existing .claude, .codex, .gemini, .cline and .github paths are retained as mirrors, not a guarantee of client discovery. On Windows:
 
 ```powershell
 git clone https://github.com/vzubcu/dotnet-48-master-architect-skill.git
-New-Item -ItemType Directory -Force .agents/skills | Out-Null
-Copy-Item -Recurse -Force dotnet-48-master-architect-skill/.agents/skills/dotnet-48-master-architect .agents/skills/
+cd dotnet-48-master-architect-skill
+.\scripts\install.ps1 -SkillsDirectory 'C:\path\to\project\.agents\skills'
 ```
 
-Existing distribution mirrors: .claude, .codex, .gemini, .cline, .github. Client versions can differ in discovery support; consult their documentation. Legacy Cursor and Copilot instruction files are also included. See [installation guide](docs/multi-agent-setup.md).
+Use -Force only to replace an existing installation; the installer retains a backup. See [setup](docs/multi-agent-setup.md).
 
-## Specialist topics
+## Capabilities
 
-| Reference | Topics |
-|---|---|
-| Desktop | WPF, WinForms, UI threading, COM and GDI+ |
-| Web | MVC 5, Web API 2, WebForms, IIS |
-| Data | EF6, ADO.NET, Dapper, SQL |
-| Security | TLS, authorization, authentication, secrets |
-| Test | Regression, characterization, integration testing |
-| Modernize | Explicitly requested migration only |
-| Runtime and operations | MSBuild, WCF, ASMX, Windows services, deployment |
+- Exact target/language/project format preservation, package and runtime evidence, no unrequested migration.
+- Read-only [compatibility inventory](docs/compatibility-engine.md), runnable from the installed skill.
+- 15 specialist references: Desktop, Web, Data, Security, Test, Modernize, Runtime/Operations, Compatibility, Build/Dependencies, Performance, Legacy Review, Services, Database, DevOps and Documentation.
+- Single-agent fallback and progressive reference loading.
+- [Executable smoke examples](docs/compiled-examples.md) on net48 and net481, SDK and classic MSBuild projects.
+- [Cross-agent evaluation harness](docs/evaluation-cases.md): 12 cases, 48 default evaluation slots, no fabricated scores.
+- Reproducible portable ZIP and SHA-256; [distribution guide](docs/distribution.md).
 
-## Validation
+## Validate and develop
 
-Run `python scripts/validate_skill.py` to check bundle mirrors, local reference links and selected policy regressions. See [behavioral evaluation cases](docs/evaluation-cases.md). These are static checks and manual agent scenarios, not evidence that snippets compile or that a particular AI agent will follow every instruction. Snippets are illustrative fragments requiring application context, compatible packages and Windows build/test validation.
+```sh
+python scripts/inspect_framework.py /path/to/solution
+python scripts/sync_bundles.py --check
+python scripts/validate_skill.py
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/package_skill.py
+```
+
+After editing original snippets run `python scripts/generate_fragments.py`; after editing canonical skill or root specialists run `python scripts/sync_bundles.py`. Review and commit generated changes. See [architecture decisions](docs/architecture-decisions.md), [changelog](CHANGELOG.md) and [CI](.github/workflows/ci.yml).
+
+CI status, compiled fixture coverage and actual agent evaluations are separate. Static inventory does not evaluate MSBuild or certify NuGet assets. Uncompiled snippets are application-specific fragments. No claim of production readiness or universal agent compliance.
 
 ## Technical sources
-
-- [Microsoft: C# language versioning](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning)
-- [Microsoft: Framework TLS guidance](https://learn.microsoft.com/en-us/dotnet/framework/network-programming/tls)
-- [Microsoft: WCF client cleanup](https://learn.microsoft.com/en-us/dotnet/framework/wcf/samples/use-close-abort-release-wcf-client-resources)
-- [Microsoft: EF6 performance](https://learn.microsoft.com/en-us/ef/ef6/fundamentals/performance/perf-whitepaper)
+- [C# language versions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning)
+- [Framework TLS guidance](https://learn.microsoft.com/en-us/dotnet/framework/network-programming/tls)
+- [WCF cleanup](https://learn.microsoft.com/en-us/dotnet/framework/wcf/samples/use-close-abort-release-wcf-client-resources)
+- [EF6 performance](https://learn.microsoft.com/en-us/ef/ef6/fundamentals/performance/perf-whitepaper)
 
 MIT licensed. Contributions and reproducible compatibility reports welcome.
