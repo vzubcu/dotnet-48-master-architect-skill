@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+- M7: primary `npx skills` install commands, per-agent guide and update instructions.
+- Agent Skills metadata, upstream spec validation, isolated Linux/Windows CLI installation tests and public source smoke checks.
+- CI telemetry disabled; public catalog indexing depends on genuine installs. No AI behavioral certification claimed.
+
 ## 2.1.0
 - M2: read-only Framework inventory CLI and tests; distinguishes declared targets from evaluated properties.
 - M3: eight additional enterprise specialist references, bundled inventory, ADRs.

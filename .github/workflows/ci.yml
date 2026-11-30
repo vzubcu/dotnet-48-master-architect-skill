@@ -84,3 +84,31 @@ jobs:
           if (@(Get-ChildItem $dest -Directory -Filter '*.backup-*').Count -ne 1) { throw 'Backup missing' }
           python (Join-Path $installed 'scripts/inspect_framework.py') tests --no-source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  skills-cli:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Agent Skills reference validator
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skills-ref-env"
+          "$RUNNER_TEMP/skills-ref-env/bin/pip" install 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref'
+          for prefix in .agents .claude .codex .gemini .cline .github; do
+            "$RUNNER_TEMP/skills-ref-env/bin/skills-ref" validate "$prefix/skills/dotnet-48-master-architect"
+          done
+      - name: Actual CLI installation
+        env:
+          DISABLE_TELEMETRY: '1'
+          DO_NOT_TRACK: '1'
+        run: |
+          node --version
+          npm --version
+          python scripts/test_skills_cli.py --remote
