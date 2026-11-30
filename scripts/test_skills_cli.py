@@ -28,6 +28,8 @@ def verify(path, expected):
             raise AssertionError("Content mismatch: "+str(rel))
 
 def run(remote=False):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8",errors="backslashreplace")
     npx=shutil.which("npx.cmd" if os.name=="nt" else "npx")
     if not npx:
         raise RuntimeError("npx not installed")
@@ -41,7 +43,7 @@ def run(remote=False):
             env.pop(key,None)
         env.update(HOME=str(home),USERPROFILE=str(home),XDG_CONFIG_HOME=str(home/".config"),
                    XDG_DATA_HOME=str(home/".local/share"),XDG_STATE_HOME=str(home/".local/state"),
-                   DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",CI="true",NO_COLOR="1",
+                   DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",CI="true",NO_COLOR="1",PYTHONIOENCODING="utf-8",
                    GIT_CONFIG_GLOBAL=str(home/".gitconfig"),GIT_CONFIG_NOSYSTEM="1",
                    GIT_TERMINAL_PROMPT="0")
         def call(cwd,*args):
@@ -60,24 +62,26 @@ def run(remote=False):
             return p
         local=project("project")
         expected=bundle_files(CANONICAL)
-        listing=call(local,"add",ROOT,"--list")
+        listing=call(local,"add",ROOT.as_posix(),"--list")
         if NAME not in listing:
             raise AssertionError("Skill not discovered")
-        call(local,"add",ROOT,"--skill",NAME,"-a",*AGENTS,"--copy","-y")
         for agent,locations in AGENTS.items():
-            installed=[local/rel/NAME for rel in locations if (local/rel/NAME/"SKILL.md").is_file()]
+            client=project("agent-"+agent)
+            call(client,"add",ROOT.as_posix(),"--skill",NAME,"-a",agent,"--copy","-y")
+            installed=[client/rel/NAME for rel in locations if (client/rel/NAME/"SKILL.md").is_file()]
             if not installed:
                 raise AssertionError("No destination for "+agent)
             for path in installed:
                 verify(path,expected)
             print("PASS: project installation",agent)
+        local=tmp/"agent-codex"
         canonical=local/".agents/skills"/NAME
         subprocess.run([sys.executable,str(canonical/"scripts/inspect_framework.py"),str(ROOT/"tests"),"--no-source"],
                        cwd=local,env=env,check=True,stdout=subprocess.DEVNULL)
         if NAME not in call(local,"list"):
             raise AssertionError("Installed skill not listed")
         glob=project("global-test")
-        call(glob,"add",CANONICAL,"--skill",NAME,"-g","-a","codex","--copy","-y")
+        call(glob,"add",CANONICAL.as_posix(),"--skill",NAME,"-g","-a","codex","--copy","-y")
         installed=[home/rel/NAME for rel in (".agents/skills",".codex/skills") if (home/rel/NAME/"SKILL.md").is_file()]
         if not installed:
             raise AssertionError("Global Codex destination missing")
@@ -99,7 +103,7 @@ def run(remote=False):
             target=p/".agents/skills"/NAME
             verify(target,public)
             call(p,"check")
-            call(p,"update",NAME,"-y")
+            call(p,"update",NAME,"-p","-y")
             verify(target,public)
             print("PASS: public source install, check and no-op update")
     print("PASS: Skills CLI",version)
