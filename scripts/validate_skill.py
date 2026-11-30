@@ -21,4 +21,7 @@ for platform in platforms:
     assert "TLS 1.2 only" not in skill
     assert "Never silently retarget" in skill
 assert "EF.CompileQuery((" not in (root / "snippets/ef6-compiled-query.cs").read_text(encoding="utf-8")
+assert "HashCode.Combine(" not in (root / "snippets/immutable-value-object.cs").read_text(encoding="utf-8")
+assert "await _db.SaveChangesAsync();" in (root / "snippets/test-integration-ef6.cs").read_text(encoding="utf-8")
+assert "await _presenter.SaveAsync();" in (root / "snippets/test-moq-mvp.cs").read_text(encoding="utf-8")
 print("PASS: six identical skill bundles; seven local references; specialist mirrors and policy checks")
