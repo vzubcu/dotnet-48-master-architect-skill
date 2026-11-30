@@ -18,7 +18,8 @@ def render():
             read("wcf-security-binding.cs")+"\n        return new Binding[] { binding, wsBinding, tcpBinding, customBinding };\n    }\n}\n\n"
             "public sealed class PaymentExample\n{\n    private readonly IPaymentGatewayFactory _gatewayFactory;\n"
             "    public PaymentExample(IPaymentGatewayFactory gatewayFactory) { _gatewayFactory = gatewayFactory; }\n"+
-            read("guard-clauses.cs")+"\n}\n")
+            read("guard-clauses.cs")+"\n}\n\n"+
+            "public sealed class AsyncCompositionExample\n{\n    private readonly IRecentOrders _orderService;\n    private readonly IMetrics _metricsService;\n    private readonly IAlerts _alertService;\n    private readonly IOrderRepository _orderRepository;\n    private readonly ICustomers _customerService;\n    private readonly IOrderItems _itemRepository;\n    private readonly MyContext _db;\n    public AsyncCompositionExample(IRecentOrders orders, IMetrics metrics, IAlerts alerts,\n        IOrderRepository repository, ICustomers customers, IOrderItems items, MyContext db)\n    {\n        _orderService=orders; _metricsService=metrics; _alertService=alerts;\n        _orderRepository=repository; _customerService=customers; _itemRepository=items; _db=db;\n    }\n"+read("async-composition.cs")+"\n}\n")
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")

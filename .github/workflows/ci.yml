@@ -55,6 +55,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "tests/FrameworkSmoke/bin/Release/${{ matrix.tfm }}/FrameworkSmoke.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile test snippets and execute NUnit/Moq tests
+        shell: pwsh
+        run: |
+          dotnet test tests/FrameworkTests/FrameworkTests.csproj -c Release -f ${{ matrix.tfm }} --filter 'TestCategory!=Integration' --logger 'console;verbosity=normal'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile classic fixture and execute
         shell: pwsh
         run: |

@@ -1,3 +1,10 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using Moq;
+
 // Moq + MVP Testing for WinForms (.NET 4.8)
 [TestFixture]
 public class CustomerPresenterTests

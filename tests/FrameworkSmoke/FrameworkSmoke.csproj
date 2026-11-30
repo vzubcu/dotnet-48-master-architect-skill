@@ -19,5 +19,6 @@
     <Compile Include="../../snippets/wpf-mvvm-base.cs" Link="Wpf.cs" />
     <Compile Include="../../snippets/winforms-mvp.cs" Link="Presenter.cs" />
     <Compile Include="../../snippets/ef6-repository.cs" Link="EfRepository.cs" />
+    <Compile Include="../../snippets/result-pattern.cs" Link="Result.cs" />
   </ItemGroup>
 </Project>

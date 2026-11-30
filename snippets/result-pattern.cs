@@ -14,7 +14,9 @@ public sealed class Result<T>
         new Result<T> { IsSuccess = false, Error = error };
 }
 
-// Usage
+// Usage — example application service.
+public sealed class OrderValidator
+{
 public Result<Order> ValidateOrder(CreateOrderRequest request)
 {
     if (request == null)
@@ -25,4 +27,6 @@ public Result<Order> ValidateOrder(CreateOrderRequest request)
         return Result<Order>.Failure("Amount must be positive");
 
     return Result<Order>.Success(new Order(request));
+}
+
 }

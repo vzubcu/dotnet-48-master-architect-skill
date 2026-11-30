@@ -113,3 +113,60 @@ public async Task<ProcessResult> ProcessPaymentAsync(
 }
 
 }
+
+public sealed class AsyncCompositionExample
+{
+    private readonly IRecentOrders _orderService;
+    private readonly IMetrics _metricsService;
+    private readonly IAlerts _alertService;
+    private readonly IOrderRepository _orderRepository;
+    private readonly ICustomers _customerService;
+    private readonly IOrderItems _itemRepository;
+    private readonly MyContext _db;
+    public AsyncCompositionExample(IRecentOrders orders, IMetrics metrics, IAlerts alerts,
+        IOrderRepository repository, ICustomers customers, IOrderItems items, MyContext db)
+    {
+        _orderService=orders; _metricsService=metrics; _alertService=alerts;
+        _orderRepository=repository; _customerService=customers; _itemRepository=items; _db=db;
+    }
+// Async Composition Patterns for .NET 4.8
+
+// Parallel independent operations only; never share a DbContext across tasks.
+public async Task<DashboardData> LoadDashboardAsync(CancellationToken ct)
+{
+    var ordersTask = _orderService.GetRecentAsync(ct);
+    var metricsTask = _metricsService.GetCurrentAsync(ct);
+    var alertsTask = _alertService.GetActiveAsync(ct);
+
+    await Task.WhenAll(ordersTask, metricsTask, alertsTask);
+
+    return new DashboardData(
+        Orders: await ordersTask,
+        Metrics: await metricsTask,
+        Alerts: await alertsTask);
+}
+
+// Sequential with error handling
+public async Task<OrderDetails> GetOrderDetailsAsync(int orderId, CancellationToken ct)
+{
+    var order = await _orderRepository.GetByIdAsync(orderId, ct).ConfigureAwait(false);
+    if (order == null)
+        throw new NotFoundException($"Order {orderId} not found");
+
+    var customer = await _customerService.GetAsync(order.CustomerId, ct).ConfigureAwait(false);
+    var items = await _itemRepository.GetByOrderAsync(orderId, ct).ConfigureAwait(false);
+
+    return new OrderDetails(order, customer, items);
+}
+
+// Library code: ConfigureAwait(false) when no captured context is required.
+public async Task<IReadOnlyList<Order>> GetCustomerOrdersAsync(string customerId, CancellationToken ct)
+{
+    return await _db.Orders
+        .Where(o => o.CustomerId == customerId)
+        .AsNoTracking()
+        .ToListAsync(ct)
+        .ConfigureAwait(false);
+}
+
+}
