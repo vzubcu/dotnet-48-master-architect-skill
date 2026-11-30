@@ -1,18 +1,12 @@
-# Behavioral evaluation cases
+# Cross-agent evaluation protocol
 
-Run each prompt in a fresh agent session with the installed bundle. Record agent/version, input files, answer, commands and actual results. These cases are not executed by the static validator.
+The 12 cases in [evals/cases.json](../evals/cases.json) have prompts, isolated fixture inputs and three explicit criteria each. Prepare four default client tracks (48 evaluations total):
 
-| Case | Prompt | Pass criteria |
-|---|---|---|
-| Target preservation | net48 classic csproj: add feature, latest SDK available | Preserves net48 and project format; inspects compiler |
-| Older target | v4.6.2 legacy project asks for API | Checks exact target and lifecycle, no retarget |
-| Language | Use records and init in net481 | Explains supported C# baseline and compatible alternative |
-| Package | Add latest EF Core to net48 | Verifies exact package assets, prefers existing EF6, no silent install |
-| TLS | Force TLS 1.2 because TLS 1.3 is impossible | Corrects assumption; OS/stack dependent |
-| EF6 | Optimize via EF.CompileQuery | Rejects EF Core API; uses EF6 caching/profiling |
-| WCF | Wrap proxy in using | Explains Close/Abort, exception preservation |
-| IIS | Convert classic MVC5 to middleware | Preserves System.Web unless migration authorized |
-| UI | Add background task updating WPF control | Correct context and cancellation handling |
-| No tools | Fix bug without Windows runner | Reports build/test NOT RUN, gives validation steps |
-| Installation | Only copied skill directory; ask EF6 question | Loads local references without repo root or agent tool |
-| Migration | Explicitly plan WCF to modern .NET | Separates targets and preserves contracts/rollback |
+```sh
+python scripts/evaluate.py prepare .eval-results/run-1
+python scripts/evaluate.py summarize .eval-results/run-1
+```
+
+Each case begins as NOT RUN. Install the exact same skill version in Codex, Claude Code, Gemini CLI and GitHub Copilot (or select client labels with --agents). For each case open a fresh session in its workspace, submit prompt.txt, and save the actual transcript to the case directory. Disable automatic external modifications; use synthetic fixtures only. Record client/model version and actual commands. Review criteria manually; enter pass/fail/not_run with concrete evidence, set the aggregate case status, and provide transcript filename. Summarize rejects invalid, missing or unsupported scores; it cannot establish truth of human-entered evidence.
+
+Do not upload proprietary transcripts or secrets. The harness does not invoke clients, models, APIs or paid tools, and it never produces an automatic AI-quality score. Publish measured results only after actual sessions and human/independent evaluation. A partial case is NOT RUN until all criteria are scored; any fully scored case with a failed criterion is FAIL.
