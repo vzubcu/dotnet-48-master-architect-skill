@@ -46,13 +46,13 @@ def run(remote=False):
                    DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",CI="true",NO_COLOR="1",PYTHONIOENCODING="utf-8",
                    GIT_CONFIG_GLOBAL=str(home/".gitconfig"),GIT_CONFIG_NOSYSTEM="1",
                    GIT_TERMINAL_PROMPT="0")
-        def call(cwd,*args):
+        def call(cwd,*args,allowed=(0,)):
             cmd=[npx,"--yes","skills@"+version,*map(str,args)]
             print("RUN:", " ".join(map(str,args)),flush=True)
             proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                 text=True,encoding="utf-8",errors="replace",timeout=240)
             print(proc.stdout,flush=True)
-            if proc.returncode:
+            if proc.returncode not in allowed:
                 raise RuntimeError("CLI exit "+str(proc.returncode))
             return proc.stdout
         def project(name):
@@ -90,6 +90,34 @@ def run(remote=False):
         if NAME not in call(glob,"list","-g"):
             raise AssertionError("Global skill not listed")
         print("PASS: global Codex installation")
+        # A private, disposable Git fixture exercises an actual changed-version update.
+        # Git rewrites the .invalid URL to a local repo; no external write or telemetry.
+        fixture=project("update-fixture")
+        subprocess.run(["git","-C",str(fixture),"config","user.name","CI Fixture"],env=env,check=True)
+        subprocess.run(["git","-C",str(fixture),"config","user.email","ci@example.invalid"],env=env,check=True)
+        source=fixture/"skills"/NAME
+        source.parent.mkdir()
+        shutil.copytree(CANONICAL,source)
+        def commit_fixture(message):
+            subprocess.run(["git","-C",str(fixture),"add","."],env=env,check=True)
+            subprocess.run(["git","-C",str(fixture),"commit","-qm",message],env=env,check=True)
+        commit_fixture("fixture v1")
+        url="https://skill-update-fixture.invalid/fixture.git"
+        subprocess.run(["git","config","--global","url."+fixture.as_uri()+".insteadOf",url],env=env,check=True)
+        update_project=project("update-project")
+        call(update_project,"add",url,"--skill",NAME,"-a","codex","--copy","-y")
+        update_target=update_project/".agents/skills"/NAME
+        verify(update_target,bundle_files(source))
+        changed=source/"references"/"documentation-engineer.md"
+        with changed.open("ab") as stream:
+            stream.write(b"\nCI fixture version two.\n")
+        commit_fixture("fixture v2")
+        if (update_target/changed.relative_to(source)).read_bytes()==changed.read_bytes():
+            raise AssertionError("Fixture update was not isolated")
+        call(update_project,"check",allowed=(0,1))
+        call(update_project,"update",NAME,"-p","-y")
+        verify(update_target,bundle_files(source))
+        print("PASS: changed-version update from disposable Git source")
         if remote:
             # Public main may differ from a PR checkout: compare with its own public snapshot.
             clone=tmp/"public-source"
