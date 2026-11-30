@@ -15,7 +15,7 @@ WATCH_PACKAGES = ("microsoft.entityframeworkcore", "microsoft.aspnetcore", "core
 WATCH_APIS = {
     "EF.CompileQuery": r"\bEF\s*\.\s*Compile(?:Async)?Query\s*\(",
     "HashCode.Combine": r"\bHashCode\s*\.\s*Combine\s*\(",
-    "Task.WaitAsync": r"\bTask\s*\.\s*WaitAsync\s*\(",
+    "WaitAsync (symbol-dependent)": r"\.\s*WaitAsync\s*\(",
     "DateOnly/TimeOnly": r"\b(?:DateOnly|TimeOnly)\b",
     "Minimal API host": r"\bWebApplication\s*\.\s*CreateBuilder\s*\(",
     "Span/Memory (package-dependent)": r"\b(?:ReadOnlySpan|Span|ReadOnlyMemory|Memory)\s*<",
@@ -25,10 +25,13 @@ def tag(node):
 
 def parse_xml(path):
     # ElementTree does not resolve external entities; prohibit DTD/entity input.
-    data = path.read_bytes()
+    if path.is_symlink():
+        raise ValueError("Symlink XML is not supported")
+    with path.open("rb") as stream:
+        data = stream.read(8_000_001)
     if len(data) > 8_000_000:
         raise ValueError("XML exceeds scan limit")
-    if re.search(r"<!\s*(?:DOCTYPE|ENTITY)", data.replace(b"\x00", b""), re.I):
+    if re.search(rb"<!\s*(?:DOCTYPE|ENTITY)", data.replace(b"\x00", b""), re.I):
         raise ValueError("DTD/entity declarations are not supported")
     return ET.fromstring(data)
 
@@ -137,7 +140,7 @@ def inspect(root, scan_source=True):
                 emit("warning","PACKAGE_VERSION_UNRESOLVED",path,"Resolve package version for " + p["id"] + " via actual restore/central properties.")
         assets = path.parent/"obj"/"project.assets.json"
         asset_targets = []
-        if assets.is_file() and not assets.is_symlink():
+        if assets.is_file() and not assets.is_symlink() and not assets.parent.is_symlink():
             try:
                 if assets.stat().st_size > 32_000_000:
                     raise ValueError("asset limit")
