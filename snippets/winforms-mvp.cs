@@ -1,3 +1,7 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
 // Illustrative C# 7.3 WinForms MVP fragment.
 // Application provides Customer, ICustomerRepository, logging and UI controls.
 // Invoke presenter methods on the UI thread.
