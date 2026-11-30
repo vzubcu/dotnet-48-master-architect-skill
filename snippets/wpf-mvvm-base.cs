@@ -23,11 +23,14 @@ public class RelayCommand : ICommand
 {
     private readonly Func<Task> _asyncExecute;
     private readonly Func<bool> _canExecute;
+    private readonly Action<Exception> _reportError;
+    private bool _executing;
 
-    public RelayCommand(Func<Task> asyncExecute, Func<bool> canExecute = null)
+    public RelayCommand(Func<Task> asyncExecute, Action<Exception> reportError, Func<bool> canExecute = null)
     {
         _asyncExecute = asyncExecute ?? throw new ArgumentNullException(nameof(asyncExecute));
         _canExecute = canExecute;
+        _reportError = reportError ?? throw new ArgumentNullException(nameof(reportError));
     }
 
     public event EventHandler CanExecuteChanged
@@ -36,11 +39,27 @@ public class RelayCommand : ICommand
         remove { CommandManager.RequerySuggested -= value; }
     }
 
-    public bool CanExecute(object parameter) => _canExecute?.Invoke() ?? true;
+    public bool CanExecute(object parameter) => !_executing && (_canExecute?.Invoke() ?? true);
 
     public async void Execute(object parameter)
     {
-        try { await _asyncExecute(); }
-        catch (Exception ex) { /* Log */ }
+        try { await ExecuteAsync(parameter); }
+        catch (Exception ex) { _reportError(ex); } // Supply a non-throwing, redacting reporter.
+    }
+
+    public async Task ExecuteAsync(object parameter)
+    {
+        if (!CanExecute(parameter)) return;
+        _executing = true;
+        try
+        {
+            CommandManager.InvalidateRequerySuggested();
+            await _asyncExecute();
+        }
+        finally
+        {
+            _executing = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 }

@@ -3,10 +3,10 @@
 ## Philosophy
 
 ### TDD for New Code
-Red → Green → Refactor. Every public method gets a test before implementation.
+Red → Green → Refactor. Prioritize observable behavior, risk and regression tests.
 
 ### Characterization Tests for Legacy
-**Never refactor without characterization tests.** Document current behavior first. Lock it. Then improve.
+Prefer characterization tests before risky refactors; report unavailable coverage. Document current behavior first. Lock it. Then improve.
 
 ## Test Stack
 
@@ -16,7 +16,7 @@ Red → Green → Refactor. Every public method gets a test before implementatio
 | Mocking | Moq 4.x, NSubstitute, FakeItEasy |
 | Assertion | FluentAssertions (optional), built-in |
 | Runner | Visual Studio Test Explorer, ReSharper, dotnet test (if using SDK-style) |
-| Coverage | dotCover, Visual Studio Enterprise, OpenCover |
+| Coverage | dotCover, Visual Studio Enterprise, compatible maintained coverage tooling |
 
 ## Unit Testing Patterns
 
@@ -43,7 +43,7 @@ public void PlaceOrder_EmptyItems_ReturnsFailure()
 See `snippets/test-integration-ef6.cs`
 
 ### WCF (Self-Host)
-See Test Agent documentation for WCF self-host pattern.
+See the Test Agent documentation for WCF host and channel cleanup.
 
 ### File System
 ```csharp
@@ -64,7 +64,7 @@ public void Export_CreatesFile()
 }
 ```
 
-## Coverage Targets
+## Illustrative Coverage Targets (project policy takes precedence)
 
 | Code Type | Line | Branch |
 |---|---|---|

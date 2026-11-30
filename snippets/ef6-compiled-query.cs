@@ -1,16 +1,14 @@
-// EF6 Compiled Query for Hot Paths
-private static readonly Func<MyContext, int, Order> GetOrderByIdQuery =
-    EF.CompileQuery((MyContext ctx, int id) =>
-        ctx.Orders
-            .Include(o => o.Items)
-            .Include(o => o.Customer)
-            .AsNoTracking()
-            .FirstOrDefault(o => o.Id == id));
-
-public Order GetOrderFast(int id)
+// EF6 DbContext: eligible LINQ query plans are cached automatically.
+// Illustrative class member; MyContext and Order are application types.
+// Requires System.Linq and System.Data.Entity. Measure before optimizing.
+// EF.CompileQuery is EF Core, not EF6. Explicit EF6 CompiledQuery targets ObjectContext.
+public Order GetOrderById(int id)
 {
     using (var ctx = new MyContext())
     {
-        return GetOrderByIdQuery(ctx, id);
+        return ctx.Orders.AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.Customer)
+            .FirstOrDefault(o => o.Id == id);
     }
 }

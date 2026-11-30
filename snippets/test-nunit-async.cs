@@ -46,7 +46,7 @@ public class OrderServiceTests
             .Select(i => new Order { CustomerId = customerId })
             .ToList();
 
-        _repoMock.Setup(r => r.FindByCustomerAsync(customerId, It.IsAny<CancellationToken>()))
+        _repoMock.Setup(r => r.GetByCustomerAsync(customerId, It.IsAny<CancellationToken>()))
                  .ReturnsAsync(orders);
 
         var result = await _service.GetOrdersByCustomerAsync(customerId, CancellationToken.None);

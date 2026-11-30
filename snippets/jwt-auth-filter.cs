@@ -1,50 +1,11 @@
-// JWT Authorization Filter for Web API 2 (.NET 4.8)
-public class JwtAuthorizationFilter : AuthorizationFilterAttribute
-{
-    private readonly string _issuer;
-    private readonly string _audience;
-    private readonly byte[] _secret;
-
-    public JwtAuthorizationFilter(string issuer, string audience, string secret)
-    {
-        _issuer = issuer;
-        _audience = audience;
-        _secret = Encoding.UTF8.GetBytes(secret);
-    }
-
-    public override void OnAuthorization(HttpActionContext actionContext)
-    {
-        var auth = actionContext.Request.Headers.Authorization;
-        if (auth == null || auth.Scheme != "Bearer")
-        {
-            actionContext.Response = actionContext.Request.CreateResponse(HttpStatusCode.Unauthorized);
-            return;
-        }
-
-        try
-        {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var validationParameters = new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = _issuer,
-                ValidAudience = _audience,
-                IssuerSigningKey = new SymmetricSecurityKey(_secret),
-                ClockSkew = TimeSpan.Zero
-            };
-
-            SecurityToken validatedToken;
-            var principal = tokenHandler.ValidateToken(auth.Parameter, validationParameters, out validatedToken);
-
-            Thread.CurrentPrincipal = principal;
-            HttpContext.Current.User = principal;
-        }
-        catch (Exception)
-        {
-            actionContext.Response = actionContext.Request.CreateResponse(HttpStatusCode.Unauthorized);
-        }
-    }
-}
+// JWT authentication design notes for Web API 2 / .NET Framework.
+// Do not use a custom authorization filter as a drop-in authentication system.
+// Prefer a vetted, compatible OWIN authentication middleware or the existing host.
+// Validate exact package version/assets; configure trusted issuer, audience,
+// allowed signing algorithms, keys/rotation, required signature and expiry.
+// Map the principal via the actual authentication pipeline, then independently
+// enforce endpoint authorization and object-level ownership.
+// Never log tokens or embed signing keys; use a deployment secret provider.
+// Test missing, malformed, expired, unsigned, forged and wrong-audience tokens.
+// This deliberately omits a generic implementation: the correct configuration
+// depends on the identity provider, middleware version and hosting model.

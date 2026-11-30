@@ -3,8 +3,8 @@ public interface IRepository<T> where T : class
 {
     Task<T> GetByIdAsync(int id, CancellationToken ct);
     Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct);
-    Task AddAsync(T entity, CancellationToken ct);
-    Task RemoveAsync(T entity, CancellationToken ct);
+    void Add(T entity);
+    void Remove(T entity);
 }
 
 public sealed class EfRepository<T> : IRepository<T> where T : class
@@ -26,15 +26,8 @@ public sealed class EfRepository<T> : IRepository<T> where T : class
             .ConfigureAwait(false);
     }
 
-    public async Task AddAsync(T entity, CancellationToken ct)
-    {
-        _context.Set<T>().Add(entity);
-        await _context.SaveChangesAsync(ct);
-    }
+    // Stage changes; the owning unit of work commits once.
+    public void Add(T entity) { _context.Set<T>().Add(entity); }
 
-    public async Task RemoveAsync(T entity, CancellationToken ct)
-    {
-        _context.Set<T>().Remove(entity);
-        await _context.SaveChangesAsync(ct);
-    }
+    public void Remove(T entity) { _context.Set<T>().Remove(entity); }
 }

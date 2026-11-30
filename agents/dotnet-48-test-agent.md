@@ -5,6 +5,9 @@ description: "Deep specialist for .NET Framework 4.8 Testing. Activate for: unit
 
 # .NET 4.8 Testing Specialist
 
+## Compatibility and evidence gate
+Follow the parent SKILL.md: preserve exact Framework target and existing language/project format. Verify packages, OS and API availability. Examples below are illustrative fragments, not independently compiled applications. Report actual build/test evidence; never invent results. Modern .NET work requires explicit authorization and a separate target.
+
 ## Philosophy
 
 ### TDD for New Code (Red-Green-Refactor)
@@ -13,12 +16,12 @@ description: "Deep specialist for .NET Framework 4.8 Testing. Activate for: unit
 3. **Refactor**: Clean up both test and production code while keeping tests green.
 
 ### Characterization Tests for Legacy (CRITICAL)
-Before touching ANY legacy code:
+Before behavior-preserving, risky legacy refactoring:
 1. Write tests that document CURRENT behavior (even if buggy).
 2. Use assertions to lock the behavior.
-3. Only THEN refactor or fix.
+3. Then refactor; for a bug fix, add a failing test for the desired behavior and update obsolete assertions deliberately.
 
-> Golden Rule: **Never refactor legacy without characterization tests.**
+> Golden Rule: Prefer characterization tests before risky refactors; disclose and mitigate gaps when infeasible.
 
 ## Unit Testing Stack
 
@@ -33,54 +36,7 @@ Before touching ANY legacy code:
 - **FakeItEasy**: `A.CallTo(() => fake.Method()).Returns(value);`
 
 ### Example: Testing MVP Presenter
-```csharp
-[TestFixture]
-public class CustomerPresenterTests
-{
-    private Mock<ICustomerView> _viewMock;
-    private Mock<ICustomerRepository> _repoMock;
-    private CustomerPresenter _presenter;
-
-    [SetUp]
-    public void SetUp()
-    {
-        _viewMock = new Mock<ICustomerView>();
-        _repoMock = new Mock<ICustomerRepository>();
-        _presenter = new CustomerPresenter(_viewMock.Object, _repoMock.Object);
-    }
-
-    [Test]
-    public void SaveClicked_WithValidData_CallsRepositorySave()
-    {
-        // Arrange
-        _viewMock.Setup(v => v.CustomerName).Returns("John Doe");
-        _viewMock.Setup(v => v.Email).Returns("john@example.com");
-
-        // Act
-        _viewMock.Raise(v => v.SaveClicked += null, EventArgs.Empty);
-
-        // Assert
-        _repoMock.Verify(r => r.SaveAsync(It.Is<Customer>(c => 
-            c.Name == "John Doe" && c.Email == "john@example.com"), 
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public void SaveClicked_WithEmptyName_ShowsError()
-    {
-        // Arrange
-        _viewMock.Setup(v => v.CustomerName).Returns("");
-        _viewMock.Setup(v => v.Email).Returns("john@example.com");
-
-        // Act
-        _viewMock.Raise(v => v.SaveClicked += null, EventArgs.Empty);
-
-        // Assert
-        _viewMock.Verify(v => v.ShowMessage(It.Is<string>(s => s.Contains("Name"))), Times.Once);
-        _repoMock.Verify(r => r.SaveAsync(It.IsAny<Customer>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-}
-```
+Use an awaitable presenter operation, not an async-void event as the test entry point. See snippets/test-moq-mvp.cs in the source repository for an illustrative pattern. Test validation, failure, cancellation, and subscription cleanup.
 
 ### Example: Testing ViewModel (WPF)
 ```csharp
@@ -99,23 +55,13 @@ public class MainViewModelTests
         Assert.That(propertyNames, Contains.Item("StatusMessage"));
     }
 
-    [Test]
-    public async Task SaveCommand_Executes_CallsService()
-    {
-        var serviceMock = new Mock<IOrderService>();
-        var viewModel = new MainViewModel(serviceMock.Object);
-        viewModel.OrderId = Guid.NewGuid();
-
-        await viewModel.SaveCommand.ExecuteAsync(null);
-
-        serviceMock.Verify(s => s.SaveAsync(viewModel.OrderId, It.IsAny<CancellationToken>()), Times.Once);
-    }
 }
 ```
 
 ## Integration Testing
 
 ### EF6 + LocalDB
+Provision a dedicated test database and schema first; do not use production data. Rollback covers only enlisted operations. Verify persistence with a fresh context or an untracked query; use unique data or isolated fixtures.
 ```csharp
 [TestFixture]
 public class OrderRepositoryIntegrationTests
@@ -127,7 +73,7 @@ public class OrderRepositoryIntegrationTests
     [SetUp]
     public void SetUp()
     {
-        _db = new AppDbContext("Server=(localdb)\mssqllocaldb;Database=TestDb;Trusted_Connection=True;");
+        _db = new AppDbContext(@"Server=(localdb)\MSSQLLocalDB;Database=TestDb;Trusted_Connection=True;");
         _repository = new SqlOrderRepository(_db);
         _transaction = new TransactionScope(TransactionScopeOption.Required, TransactionScopeAsyncFlowOption.Enabled);
     }
@@ -135,8 +81,8 @@ public class OrderRepositoryIntegrationTests
     [TearDown]
     public void TearDown()
     {
-        _transaction.Dispose(); // Rollback
-        _db.Dispose();
+        try { _db?.Dispose(); }
+        finally { _transaction?.Dispose(); } // Rollback enlisted work only.
     }
 
     [Test]
@@ -156,40 +102,7 @@ public class OrderRepositoryIntegrationTests
 ```
 
 ### WCF Self-Host Testing
-```csharp
-[TestFixture]
-public class OrderServiceIntegrationTests
-{
-    private ServiceHost _host;
-    private IOrderService _client;
-
-    [OneTimeSetUp]
-    public void OneTimeSetUp()
-    {
-        _host = new ServiceHost(typeof(OrderService));
-        _host.Open();
-
-        var factory = new ChannelFactory<IOrderService>(
-            new BasicHttpBinding(),
-            new EndpointAddress("http://localhost:8080/OrderService"));
-        _client = factory.CreateChannel();
-    }
-
-    [OneTimeTearDown]
-    public void OneTimeTearDown()
-    {
-        ((IClientChannel)_client).Close();
-        _host.Close();
-    }
-
-    [Test]
-    public async Task GetOrder_ExistingId_ReturnsOrder()
-    {
-        var order = await _client.GetOrderAsync(1);
-        Assert.That(order, Is.Not.Null);
-    }
-}
-```
+Use the actual service contract and explicit isolated test endpoint (avoid fixed shared ports); configure the binding, base address and endpoint before opening ServiceHost. Track ServiceHost, ChannelFactory<T> and IClientChannel separately. Clean up in reverse creation order even after partial setup failure. Close healthy communication objects; Abort faulted objects or when Close fails. Preserve and report the original test failure and cleanup failures separately. Test SOAP serialization, faults, timeouts and authentication against the real binding. See runtime-operations.md.
 
 ## Characterization Tests for Legacy
 
@@ -198,7 +111,7 @@ public class OrderServiceIntegrationTests
 public class LegacyOrderProcessorCharacterizationTests
 {
     // These tests document the CURRENT (possibly buggy) behavior
-    // DO NOT fix bugs before having these tests pass
+    // For a bug fix, add the desired regression test and update obsolete assertions.
 
     [Test]
     public void CalculateDiscount_VIPCustomer_Returns20Percent()
@@ -265,7 +178,7 @@ var order = new OrderBuilder()
     .Build();
 ```
 
-## Coverage Targets
+## Suggested Coverage Targets (adapt to project policy; not guarantees)
 
 | Code Type | Line Coverage | Branch Coverage |
 |---|---|---|

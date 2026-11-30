@@ -5,7 +5,11 @@ description: "Deep specialist for .NET Framework 4.8 Legacy Modernization. Activ
 
 # .NET 4.8 Legacy Modernization Specialist
 
+## Compatibility and evidence gate
+Follow the parent SKILL.md: preserve exact Framework target and existing language/project format. Verify packages, OS and API availability. Examples below are illustrative fragments, not independently compiled applications. Report actual build/test evidence; never invent results. Modern .NET work requires explicit authorization and a separate target.
+
 ## Migration Philosophy
+Modern examples below run in a separately authorized modern .NET project, never the Framework project. Verify exact supported modern runtime and package versions; phase durations are illustrative, not estimates.
 
 ### Never Big Bang
 Legacy modernization must be **incremental**. The application must remain deployable and functional at every step.
@@ -19,7 +23,7 @@ Gradually replace legacy functionality with modern components while keeping the 
               [Modern .NET 10 App] (growing)
 ```
 
-## Phase 1: Extract Business Logic (Weeks 1-4)
+## Phase 1: Extract Business Logic
 
 ### Target: .NET Standard 2.0 Class Libraries
 .NET Standard 2.0 libraries can be consumed by BOTH .NET Framework 4.8 AND modern .NET.
@@ -42,7 +46,7 @@ After:
 4. Update .NET 4.8 app to reference Core.
 5. Run full test suite. Green? Continue.
 
-## Phase 2: API Gateway with YARP (Weeks 5-8)
+## Phase 2: API Gateway with YARP
 
 ### Setup YARP Reverse Proxy
 ```csharp
@@ -86,7 +90,7 @@ app.Run();
 }
 ```
 
-## Phase 3: Session & Auth Sharing (Weeks 9-12)
+## Phase 3: Session & Auth Sharing
 
 ### System.Web Adapters
 Microsoft provides adapters to share session and auth between .NET Framework and modern .NET.
@@ -96,8 +100,8 @@ Microsoft provides adapters to share session and auth between .NET Framework and
 builder.Services.AddSystemWebAdapters()
     .AddRemoteAppClient(options =>
     {
-        options.RemoteAppUrl = new Uri("http://localhost:5000");
-        options.ApiKey = "your-secret-key";
+        options.RemoteAppUrl = new Uri(builder.Configuration["RemoteApp:Url"]); // HTTPS outside isolated local tests
+        options.ApiKey = builder.Configuration["RemoteApp:ApiKey"]; // Deployment secret provider
     })
     .AddSessionClient()
     .AddAuthenticationClient();
@@ -108,16 +112,16 @@ builder.Services.AddSystemWebAdapters()
 | Legacy Technology | Stopgap | Target | Effort | Risk |
 |---|---|---|---|---|
 | WebForms | Run side-by-side via YARP | Blazor Server / MVC | High | Medium |
-| WCF | CoreWCF on .NET 6+ | gRPC / Web API | Medium | Low |
+| WCF | CoreWCF on a supported modern .NET runtime | gRPC / Web API | Medium | Low |
 | EF6 EDMX | EF6 Code-First | EF Core Code-First | Medium-High | Medium |
 | ASMX | WCF wrapper | Web API / gRPC | Low-Medium | Low |
 | .NET Remoting | WCF NetTcp | gRPC / Named Pipes | High | High |
-| ASHX handlers | MVC controllers | Minimal APIs (.NET 6+) | Medium | Low |
+| ASHX handlers | MVC controllers | Minimal APIs on supported modern .NET | Medium | Low |
 | Crystal Reports | Run in legacy | Power BI / SSRS | High | Low |
 
 ## WCF → CoreWCF Migration
 
-CoreWCF permite rularea serviciilor WCF pe .NET 6+ cu modificări minime.
+CoreWCF can host selected WCF-compatible services on supported modern .NET; validate feature/binding parity, hosting, security and wire compatibility.
 
 ```csharp
 // Before (.NET 4.8 WCF)
@@ -125,7 +129,7 @@ CoreWCF permite rularea serviciilor WCF pe .NET 6+ cu modificări minime.
 public interface IOrderService { ... }
 
 // After (CoreWCF on .NET 6+)
-// Same interface, same attributes, just different namespace
+// Illustrative contract shape; verify behavior and feature parity.
 using CoreWCF;
 
 [ServiceContract]
@@ -158,11 +162,11 @@ var orders = await ctx.Orders.Where(o => o.CustomerId == id).ToListAsync();
 2. Compare EF6 EDMX with EF Core scaffolded model. Align naming.
 3. Use separate DbContext configurations for read vs write during transition.
 4. Migrate write operations last (highest risk).
-5. Remove EF6 only after 100% parity + soak period.
+5. Remove EF6 only after agreed contract parity, reconciliation, rollback rehearsal and soak period.
 
 ## Database Schema Evolution
 
-### Separate Schemas (Safest)
+### Separate Schemas (Tradeoff: synchronization and ownership)
 ```sql
 -- Legacy app
 SELECT * FROM [legacy].[Orders]
@@ -173,7 +177,7 @@ SELECT * FROM [modern].[Orders]
 -- Sync via triggers or CDC (Change Data Capture)
 ```
 
-### Shared Schema (Faster, Riskier)
+### Shared Schema (Tradeoff: coordination and compatibility)
 - Both apps use same tables.
 - Risk: EF6 and EF Core may generate slightly different SQL.
 - Mitigation: Extensive integration testing, read-only shared views.
