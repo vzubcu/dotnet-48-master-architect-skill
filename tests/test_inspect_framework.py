@@ -63,6 +63,20 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(p["restore_asset_targets"],[".NETFramework,Version=v4.8"])
         self.assertTrue({"PACKAGE_REVIEW","PACKAGE_VERSION_UNRESOLVED"}<=self.codes())
 
+    def test_resolved_transitive_assets(self):
+        self.put("app.csproj",'<Project><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Project>')
+        self.put("web.config","<configuration><secret>not exported</secret></configuration>")
+        self.put("obj/project.assets.json",json.dumps({"targets":{"net48":{
+            "Example/1.0.0":{"type":"package","compile":{"lib/netstandard2.1/Example.dll":{}},"runtime":{}},
+            "Good/2.0.0":{"type":"package","compile":{"lib/netstandard2.0/Good.dll":{}}}
+        }}}))
+        report=self.scan()
+        p=report["projects"][0]
+        self.assertEqual(len(p["resolved_package_assets"]),2)
+        self.assertEqual(p["configuration_files"],["web.config"])
+        self.assertIn("RESOLVED_ASSET_REVIEW",self.codes())
+        self.assertNotIn("not exported",json.dumps(report))
+
     def test_heuristic_and_ignore(self):
         self.put("app.cs",'// DateOnly\nvar h = HashCode.Combine(a,b);')
         self.put("obj/generated.cs",'var h = HashCode.Combine(a,b);')

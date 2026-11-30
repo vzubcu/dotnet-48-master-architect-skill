@@ -49,7 +49,7 @@ def summarize(out):
         statuses=[x["status"] for x in entries]
         if any(x not in {"pass","fail","not_run"} for x in statuses):
             raise ValueError("Invalid criterion status: "+str(p))
-        derived="not_run" if "not_run" in statuses else ("fail" if "fail" in statuses else "pass")
+        derived="fail" if "fail" in statuses else ("not_run" if "not_run" in statuses else "pass")
         if d["status"]!=derived:
             raise ValueError("Case status does not match criteria: "+str(p))
         if any(x["status"]!="not_run" and not x.get("evidence","").strip() for x in entries):

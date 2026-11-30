@@ -140,17 +140,37 @@ def inspect(root, scan_source=True):
                 emit("warning","PACKAGE_VERSION_UNRESOLVED",path,"Resolve package version for " + p["id"] + " via actual restore/central properties.")
         assets = path.parent/"obj"/"project.assets.json"
         asset_targets = []
+        resolved_packages = []
         if assets.is_file() and not assets.is_symlink() and not assets.parent.is_symlink():
             try:
                 if assets.stat().st_size > 32_000_000:
                     raise ValueError("asset limit")
                 a = json.loads(assets.read_text(encoding="utf-8-sig"))
-                asset_targets = sorted(a.get("targets",{}))
+                targets_data = a.get("targets",{})
+                asset_targets = sorted(targets_data)
+                for target, libraries in sorted(targets_data.items()):
+                    if not isinstance(libraries, dict):
+                        raise ValueError("Invalid assets target")
+                    framework_target = target.split("/",1)[0].lower()
+                    is_framework = framework_target.startswith(".netframework,version=v") or framework_target in FRAMEWORKS
+                    for lib, info in sorted(libraries.items()):
+                        if not isinstance(info,dict) or info.get("type")!="package":
+                            continue
+                        compile_assets = sorted(info.get("compile",{}))
+                        runtime_assets = sorted(info.get("runtime",{}))
+                        resolved_packages.append({"target":target,"library":lib,"compile_assets":compile_assets,"runtime_assets":runtime_assets})
+                        if is_framework:
+                            for asset in compile_assets+runtime_assets:
+                                match = re.search(r"(?:^|/)(?:lib|ref)/([^/]+)/",asset,re.I)
+                                if match and re.fullmatch(r"(?:netstandard2\.1|netcoreapp\d+\.\d+|net[5-9]\d*\.\d+(?:-[\w.-]+)?|net1\d+\.\d+(?:-[\w.-]+)?)",match.group(1),re.I):
+                                    emit("warning","RESOLVED_ASSET_REVIEW",path,"Unexpected modern asset in Framework restore target: "+lib+" / "+asset+"; verify actual compiler references.")
             except (OSError, ValueError, TypeError, AttributeError):
                 emit("warning","ASSETS_UNREADABLE",path,"Could not read restore assets.")
         projects.append({"path":relative(path,root),"format":"sdk" if doc.get("Sdk") or any(tag(n)=="Sdk" for n in doc) else "classic-or-custom",
                          "declared_targets":targets,"evaluated":False,"properties":values,"ancestor_files":inherited,
                          "imports":imports,"packages":packages,"restore_asset_targets":asset_targets,
+                         "resolved_package_assets":resolved_packages,
+                         "configuration_files":[relative(p,root) for p in files if p.parent==path.parent and p.name.lower() in {"app.config","web.config","nuget.config","packages.config"}],
                          "com_references":sum(tag(n)=="COMReference" for n in doc.iter())})
     if scan_source:
         # Heuristics only: comments, strings, aliases and custom types may match.

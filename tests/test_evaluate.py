@@ -41,6 +41,14 @@ class EvalTests(unittest.TestCase):
         (p.parent/"transcript.txt").write_text("Synthetic transcript for harness unit test")
         write_json(p,d)
         self.assertEqual(summarize(self.root)["results"]["codex"]["pass"],1)
+    def test_partial_failure_is_not_hidden(self):
+        p=self.root/"codex"/"target-preservation"/"score.json"
+        d=json.loads(p.read_text())
+        d["criteria"][0].update(status="fail",evidence="Example failure in harness unit test")
+        d.update(status="fail",agent_version="fixture",transcript="transcript.txt")
+        (p.parent/"transcript.txt").write_text("Synthetic transcript for harness test")
+        write_json(p,d)
+        self.assertEqual(summarize(self.root)["results"]["codex"]["fail"],1)
     def test_missing_case(self):
         (self.root/"codex"/"target-preservation"/"score.json").unlink()
         with self.assertRaises(ValueError):
