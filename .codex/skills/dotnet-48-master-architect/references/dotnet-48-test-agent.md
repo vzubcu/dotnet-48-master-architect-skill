@@ -159,40 +159,7 @@ public class OrderRepositoryIntegrationTests
 ```
 
 ### WCF Self-Host Testing
-```csharp
-[TestFixture]
-public class OrderServiceIntegrationTests
-{
-    private ServiceHost _host;
-    private IOrderService _client;
-
-    [OneTimeSetUp]
-    public void OneTimeSetUp()
-    {
-        _host = new ServiceHost(typeof(OrderService));
-        _host.Open();
-
-        var factory = new ChannelFactory<IOrderService>(
-            new BasicHttpBinding(),
-            new EndpointAddress("http://localhost:8080/OrderService"));
-        _client = factory.CreateChannel();
-    }
-
-    [OneTimeTearDown]
-    public void OneTimeTearDown()
-    {
-        // Track and close the channel, factory and host; Abort each on fault/failure.
-        // See runtime-operations.md. This fragment requires complete fixture cleanup.
-    }
-
-    [Test]
-    public async Task GetOrder_ExistingId_ReturnsOrder()
-    {
-        var order = await _client.GetOrderAsync(1);
-        Assert.That(order, Is.Not.Null);
-    }
-}
-```
+Use the actual service contract and explicit isolated test endpoint (avoid fixed shared ports); configure the binding, base address and endpoint before opening ServiceHost. Track ServiceHost, ChannelFactory<T> and IClientChannel separately. Clean up in reverse creation order even after partial setup failure. Close healthy communication objects; Abort faulted objects or when Close fails. Preserve and report the original test failure and cleanup failures separately. Test SOAP serialization, faults, timeouts and authentication against the real binding. See runtime-operations.md.
 
 ## Characterization Tests for Legacy
 

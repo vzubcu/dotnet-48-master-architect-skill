@@ -13,7 +13,7 @@ Follow the parent SKILL.md: preserve exact Framework target and existing languag
 ### Performance Rules
 1. **AsNoTracking()**: For read-only queries when tracking/identity resolution is not needed; measure impact.
 2. **Query caching**: EF6 automatically caches eligible LINQ query plans. Explicit CompiledQuery is an ObjectContext API; do not use EF Core's EF.CompileQuery in EF6. Profile first.
-3. **Eager Loading**: Use `Include()` to avoid N+1.
+3. **Eager loading**: Use Include or projection to avoid N+1; measure query size and cardinality.
 4. **Projection**: Select only needed fields, not entire entities.
 5. **Batching**: Use `ExecuteSqlCommand` for bulk operations, not SaveChanges in loops.
 
@@ -24,7 +24,6 @@ public interface IOrderRepository
     Task<Order> GetByIdAsync(int id, CancellationToken ct);
     Task<IReadOnlyList<Order>> GetByCustomerAsync(string customerId, CancellationToken ct);
     Task AddAsync(Order order, CancellationToken ct);
-    Task SaveChangesAsync(CancellationToken ct);
 }
 
 public sealed class SqlOrderRepository : IOrderRepository
@@ -58,10 +57,6 @@ public sealed class SqlOrderRepository : IOrderRepository
         return Task.CompletedTask; // Stage only; unit of work commits.
     }
 
-    public async Task SaveChangesAsync(CancellationToken ct)
-    {
-        await _db.SaveChangesAsync(ct);
-    }
 }
 ```
 
@@ -124,13 +119,13 @@ public async Task<Order> GetOrderAsync(int id, CancellationToken ct)
 {
     using (var conn = new SqlConnection(_connectionString))
     {
-        var order = await conn.QueryFirstOrDefaultAsync<Order>(
-            "SELECT * FROM Orders WHERE Id = @id", new { id });
-
-        var items = await conn.QueryAsync<OrderItem>(
-            "SELECT * FROM OrderItems WHERE OrderId = @id", new { id });
+        var order = await conn.QueryFirstOrDefaultAsync<Order>(new CommandDefinition(
+            "SELECT * FROM Orders WHERE Id = @id", new { id }, cancellationToken: ct));
 
         if (order == null) return null;
+        var items = await conn.QueryAsync<OrderItem>(new CommandDefinition(
+            "SELECT * FROM OrderItems WHERE OrderId = @id", new { id }, cancellationToken: ct));
+
         order.Items = items.ToList();
         return order;
     }

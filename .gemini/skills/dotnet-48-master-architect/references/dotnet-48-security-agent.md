@@ -30,8 +30,8 @@ using (var store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
 ## Application Security (OWASP Top 10 for .NET 4.8)
 
 ### A01: Broken Access Control
-- Use `[Authorize(Roles = "Admin")]` consistently.
-- Validate user ownership: `if (order.CustomerId != User.Identity.Name) return a framework-appropriate 403 response;`
+- Apply authentication and least-privilege authorization according to endpoint requirements; role checks alone do not enforce object ownership.
+- Validate object ownership against a stable authenticated subject identifier and return an appropriate 403/404 response according to disclosure policy.
 - Disable directory browsing in IIS.
 
 ### A03: Injection
@@ -39,7 +39,7 @@ using (var store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
 // ALWAYS parameterized. NEVER string concatenation.
 // GOOD:
 var cmd = new SqlCommand("SELECT * FROM Users WHERE Id = @id", conn);
-cmd.Parameters.AddWithValue("@id", userId);
+cmd.Parameters.Add("@id", SqlDbType.Int).Value = userId; // Example for an integer ID.
 
 // BAD (NEVER):
 var cmd = new SqlCommand($"SELECT * FROM Users WHERE Id = {userId}", conn);
